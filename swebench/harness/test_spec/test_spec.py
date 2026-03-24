@@ -25,6 +25,7 @@ from swebench.harness.test_spec.create_scripts import (
     make_eval_script_list,
 )
 from swebench.harness.log_parsers.python import parse_log_pytest
+from swebench.harness.log_parsers import MAP_REPO_TO_PARSER
 
 
 @dataclass
@@ -49,6 +50,7 @@ class TestSpec:
     base_image_tag: str = LATEST
     env_image_tag: str = LATEST
     instance_image_tag: str = LATEST
+    install_config: dict | None = None
 
     @property
     def setup_env_script(self):
@@ -208,12 +210,13 @@ def make_test_spec(
 
     env_name = "testbed"
     repo_directory = f"/{env_name}"
-    specs = {}
-    if repo in MAP_REPO_VERSION_TO_SPECS and not instance.get("test_cmds"):
+    if 'install_config' in instance and instance['install_config']:
+        specs = instance['install_config']
+    elif repo in MAP_REPO_VERSION_TO_SPECS and not instance.get("test_cmds"):
         specs = MAP_REPO_VERSION_TO_SPECS[repo][version]
-        docker_specs = specs.get("docker_specs", {})
     else:
-        docker_specs = DEFAULT_DOCKER_SPECS
+        specs = {}
+    docker_specs = specs.get("docker_specs", DEFAULT_DOCKER_SPECS) if specs else DEFAULT_DOCKER_SPECS
 
     repo_script_list = []
     env_script_list = []
@@ -237,7 +240,9 @@ def make_test_spec(
         log_parser_map = {
             "pytest": parse_log_pytest,
         }
-        log_parser = log_parser_map[instance["log_parser"]]  
+        log_parser = log_parser_map.get(instance["log_parser"])
+    elif specs and specs.get("log_parser"):
+        log_parser = MAP_REPO_TO_PARSER.get(specs["log_parser"])
 
     return TestSpec(
         instance_id=instance_id,
@@ -256,4 +261,5 @@ def make_test_spec(
         env_image_tag=env_image_tag,
         instance_image_tag=instance_image_tag,
         log_parser=log_parser,
+        install_config=specs,
     )

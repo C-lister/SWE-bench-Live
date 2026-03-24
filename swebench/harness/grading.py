@@ -51,7 +51,7 @@ def get_logs_eval(test_spec: TestSpec, log_fp: str) -> tuple[dict[str, str], boo
     if test_spec.log_parser:
         log_parser = test_spec.log_parser
     else:
-        log_parser = MAP_REPO_TO_PARSER[repo]
+        log_parser = MAP_REPO_TO_PARSER[repo] if repo in MAP_REPO_TO_PARSER else MAP_REPO_TO_PARSER[test_spec.install_config['log_parser']]
 
     with open(log_fp) as f:
         content = f.read()

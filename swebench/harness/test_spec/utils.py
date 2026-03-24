@@ -12,9 +12,12 @@ from swebench.harness.utils import get_modified_files
 def get_test_cmds(instance) -> list:
     if instance.get("test_cmds"):
         return instance["test_cmds"]
-    test_cmd = MAP_REPO_VERSION_TO_SPECS[instance["repo"]][instance["version"]][
-        "test_cmd"
-    ]
+    if "install_config" in instance and instance["install_config"] and "test_cmd" in instance["install_config"]:
+        test_cmd = instance["install_config"]["test_cmd"]
+    else:
+        test_cmd = MAP_REPO_VERSION_TO_SPECS[instance["repo"]][instance["version"]][
+            "test_cmd"
+        ]
     return [test_cmd] if isinstance(test_cmd, str) else test_cmd
 
 
