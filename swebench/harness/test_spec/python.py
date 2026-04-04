@@ -25,7 +25,10 @@ HEADERS = {
 @cache
 def get_environment_yml_by_commit(repo: str, commit: str, env_name: str, reqs_paths=None) -> str:
     if reqs_paths is None:
-        reqs_paths = MAP_REPO_TO_ENV_YML_PATHS[repo]
+        if repo not in MAP_REPO_TO_ENV_YML_PATHS:
+            reqs_paths = MAP_REPO_TO_REQS_PATHS.get(repo)
+        else:
+            reqs_paths = MAP_REPO_TO_ENV_YML_PATHS.get(repo)
 
     for req_path in reqs_paths:
         reqs_url = posixpath.join(SWE_BENCH_URL_RAW, repo, commit, req_path)
@@ -72,7 +75,9 @@ def get_environment_yml(instance: SWEbenchInstance, env_name: str, reqs_paths=No
 @cache
 def get_requirements_by_commit(repo: str, commit: str, reqs_paths=None) -> str:
     if reqs_paths is None:
-        reqs_paths = MAP_REPO_TO_REQS_PATHS[repo]
+        reqs_paths = MAP_REPO_TO_REQS_PATHS.get(repo)
+        if reqs_paths is None:
+            return ""
 
     for req_path in reqs_paths:
         reqs_url = posixpath.join(SWE_BENCH_URL_RAW, repo, commit, req_path)
@@ -187,6 +192,7 @@ def make_repo_script_list_py(
         f"git clone -o origin https://github.com/{repo} {repo_directory}",
         f"chmod -R 777 {repo_directory}",  # So nonroot user can run tests
         f"cd {repo_directory}",
+        f"git fetch origin {base_commit} 2>/dev/null || true",
         f"git reset --hard {base_commit}",
         # Remove the remote so the agent won't see newer commits.
         "git remote remove origin",

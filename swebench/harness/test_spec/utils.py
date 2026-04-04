@@ -35,6 +35,7 @@ def make_repo_script_list_common(
         f"git clone -o origin https://github.com/{repo} {repo_directory}",
         f"chmod -R 777 {repo_directory}",  # So nonroot user can run tests
         f"cd {repo_directory}",
+        f"git fetch origin {base_commit} 2>/dev/null || true",
         f"git reset --hard {base_commit}",
         "git remote remove origin",  # Remove the remote so the agent won't see newer commits
     ]
